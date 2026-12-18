@@ -1,0 +1,34 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.2
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release
+      - name: Package the plugin
+        shell: pwsh
+        run: |
+          $name = "FanControl.PeakTemperature-$env:GITHUB_REF_NAME"
+          $stage = Join-Path -Path $env:RUNNER_TEMP -ChildPath $name
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item -Path src/FanControl.PeakTemperature/bin/Release/net10.0/FanControl.PeakTemperature.dll -Destination $stage
+          Copy-Item -Path Dlls/FanControl.Plugins.dll -Destination $stage
+          Copy-Item -Path FanControl.PeakTemperature.example.json -Destination $stage
+          Copy-Item -Path LICENSE -Destination $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath "$name.zip"
+      - name: Publish the release
+        shell: pwsh
+        run: gh release create $env:GITHUB_REF_NAME "FanControl.PeakTemperature-$env:GITHUB_REF_NAME.zip" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

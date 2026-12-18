@@ -1,0 +1,10 @@
+[settings]
+lockfile = true
+lockfile_platforms = ["windows-x64"]
+
+[tools]
+dotnet = "latest"
+hk = "latest"
+pkl = "latest"
+actionlint = "latest"
+gh = "latest"

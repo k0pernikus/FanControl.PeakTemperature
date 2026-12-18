@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FanControl.PeakTemperature/FanControl.PeakTemperature.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FanControl.PeakTemperature.Tests/FanControl.PeakTemperature.Tests.csproj" />
+  </Folder>
+</Solution>
