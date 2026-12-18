@@ -6,7 +6,7 @@ FanControl's Time Average sensor smooths a short spike away. This plugin keeps i
 
 ## Install
 
-Copy the files of a release into a folder of its own under FanControl's `Plugins` folder (`Plugins\FanControl.PeakTemperature`), rename `FanControl.PeakTemperature.example.json` to `FanControl.PeakTemperature.json`, edit it and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon. The name FanControl displays, and shows on hover, states the window: `Peak CPU, last 5 min`.
+Copy the files of a release into a folder of its own under FanControl's `Plugins` folder (`Plugins\FanControl.PeakTemperature`), rename `FanControl.PeakTemperature.example.json` to `FanControl.PeakTemperature.json`, edit it and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon. The name it displays, and shows on hover, leads with the peak symbol `T̂` and states the window: `T̂ CPU, last 5 min`.
 
 ## Configure
 
@@ -15,12 +15,12 @@ Put `FanControl.PeakTemperature.json` next to the plugin DLL:
 ```json
 {
   "sensors": [
-    { "name": "Peak CPU", "source": "/amdcpu/0/temperature/22", "seconds": 300 }
+    { "name": "CPU", "source": "/amdcpu/0/temperature/22", "seconds": 300 }
   ]
 }
 ```
 
-- `name` is the sensor name in FanControl and must be unique.
+- `name` is the sensor name and must be unique. FanControl shows it as `T̂ <name>, last <window>`, for example `T̂ CPU, last 5 min`.
 - `source` is the identifier of a CPU, GPU or motherboard temperature sensor, the form FanControl shows (`/amdcpu/0/temperature/2`).
 - `seconds` is the window length, a whole number above 0.
 

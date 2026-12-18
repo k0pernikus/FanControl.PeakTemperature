@@ -8,7 +8,9 @@ namespace FanControl.PeakTemperature;
 
 public sealed record PeakSpec(string Name, string Source, TimeSpan Window)
 {
-    public string DisplayName => $"{Name}, last {DescribeWindow(Window)}";
+    private const string PeakSymbol = "T\u0302";
+
+    public string DisplayName => $"{PeakSymbol} {Name}, last {DescribeWindow(Window)}";
 
     private static string DescribeWindow(TimeSpan window)
     {

@@ -1,5 +1,5 @@
 {
   "sensors": [
-    { "name": "Peak CPU", "source": "/amdcpu/0/temperature/22", "seconds": 300 }
+    { "name": "CPU", "source": "/amdcpu/0/temperature/22", "seconds": 300 }
   ]
 }
