@@ -22,13 +22,24 @@ jobs:
           $name = "FanControl.PeakTemperature-$env:GITHUB_REF_NAME"
           $stage = Join-Path -Path $env:RUNNER_TEMP -ChildPath $name
           New-Item -ItemType Directory -Path $stage | Out-Null
-          Copy-Item -Path src/FanControl.PeakTemperature/bin/Release/net10.0/FanControl.PeakTemperature.dll -Destination $stage
-          Copy-Item -Path Dlls/FanControl.Plugins.dll -Destination $stage
+          $dll = "src/FanControl.PeakTemperature/bin/Release/net10.0/FanControl.PeakTemperature.dll"
+          Copy-Item -Path $dll -Destination $stage
           Copy-Item -Path FanControl.PeakTemperature.example.json -Destination $stage
           Copy-Item -Path LICENSE -Destination $stage
           Compress-Archive -Path "$stage/*" -DestinationPath "$name.zip"
+          Copy-Item -Path $dll -Destination .
+      - name: Check that FanControl can install the zip
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $path = Join-Path -Path $PWD -ChildPath "FanControl.PeakTemperature-$env:GITHUB_REF_NAME.zip"
+          $names = @([System.IO.Compression.ZipFile]::OpenRead($path).Entries | ForEach-Object { $_.Name })
+          $plugins = @($names | Where-Object { $_.StartsWith('FanControl') -and ($_.Split('.') | Select-Object -Skip 2 -First 1) -eq 'dll' })
+          if ($plugins.Count -ne 1 -or $plugins[0] -ne 'FanControl.PeakTemperature.dll') {
+              throw "FanControl installs the first FanControl.<Name>.dll of a zip as the plugin; expected only FanControl.PeakTemperature.dll, found: $($plugins -join ', ')"
+          }
       - name: Publish the release
         shell: pwsh
-        run: gh release create $env:GITHUB_REF_NAME "FanControl.PeakTemperature-$env:GITHUB_REF_NAME.zip" --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME "FanControl.PeakTemperature-$env:GITHUB_REF_NAME.zip" FanControl.PeakTemperature.dll --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

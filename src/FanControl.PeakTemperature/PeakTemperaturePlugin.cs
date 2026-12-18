@@ -21,7 +21,6 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
     public void Initialize()
     {
         var path = ConfigurationPath();
-        var specs = ReadSpecs(path);
         var opened = new Computer
         {
             IsCpuEnabled = true,
@@ -32,7 +31,7 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
 
         try
         {
-            sensors = Resolve(opened, specs);
+            sensors = Resolve(opened, SpecsFor(opened, path));
         }
         catch
         {
@@ -83,6 +82,34 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
         return Path.Combine(directory, ConfigurationFileName);
     }
 
+    private IReadOnlyList<PeakSpec> SpecsFor(Computer opened, string path)
+    {
+        if (File.Exists(path))
+        {
+            return ReadSpecs(path);
+        }
+
+        var presets = PeakPresets.Create(PresetSources(opened));
+
+        if (presets.Count == 0)
+        {
+            throw new InvalidOperationException($"{path} does not exist and the computer has no CPU or GPU temperature sensor to create the preset sensors from");
+        }
+
+        logger.Log($"Peak Temperature: {path} does not exist, creating {presets.Count} preset sensors for the CPU and GPU temperatures");
+
+        return presets;
+    }
+
+    private static IEnumerable<PresetSource> PresetSources(Computer opened)
+    {
+        return opened.Hardware
+            .Where(hardware => hardware.HardwareType is HardwareType.Cpu or HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
+            .SelectMany(hardware => hardware.Sensors
+                .Where(sensor => sensor.SensorType == SensorType.Temperature)
+                .Select(sensor => new PresetSource(hardware.Name, sensor.Name, sensor.Identifier.ToString())));
+    }
+
     private static IReadOnlyList<PeakSpec> ReadSpecs(string path)
     {
         try
@@ -114,7 +141,7 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
         if (match is null)
         {
             var available = string.Join(Environment.NewLine, temperatures.Select(located => $"{located.Sensor.Identifier} ({located.Sensor.Name})"));
-            throw new InvalidOperationException($"the source '{spec.Source}' of sensor '{spec.Name}' is not a temperature sensor of the CPU, GPU or motherboard; the available sources are:{Environment.NewLine}{available}");
+            throw new InvalidOperationException($"the source '{spec.Source}' of sensor '{spec.Id}' is not a temperature sensor of the CPU, GPU or motherboard; the available sources are:{Environment.NewLine}{available}");
         }
 
         return new PeakSensor(spec, match.Hardware, match.Sensor);

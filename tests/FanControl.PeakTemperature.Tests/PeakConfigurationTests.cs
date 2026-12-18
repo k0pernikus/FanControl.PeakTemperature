@@ -25,8 +25,8 @@ public sealed class PeakConfigurationTests
 
         var expected = new[]
         {
-            new PeakSpec("Peak CPU", "/amdcpu/0/temperature/22", TimeSpan.FromSeconds(300)),
-            new PeakSpec("Peak GPU", "/gpu-intel/0xE20B/temperature/0", TimeSpan.FromSeconds(60)),
+            new PeakSpec("Peak CPU", "Peak CPU", "/amdcpu/0/temperature/22", TimeSpan.FromSeconds(300)),
+            new PeakSpec("Peak GPU", "Peak GPU", "/gpu-intel/0xE20B/temperature/0", TimeSpan.FromSeconds(60)),
         };
 
         Assert.Equal<PeakSpec>(expected, PeakConfiguration.Parse(json));

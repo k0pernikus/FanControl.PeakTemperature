@@ -6,13 +6,18 @@ using System.Text.Json.Serialization;
 
 namespace FanControl.PeakTemperature;
 
-public sealed record PeakSpec(string Name, string Source, TimeSpan Window)
+public sealed record PeakSpec(string Id, string Label, string Source, TimeSpan Window)
 {
-    public string DisplayName => $"{Name}, last {DescribeWindow(Window)}";
+    public string DisplayName => $"{Label}, last {DescribeWindow(Window)}";
 
     private static string DescribeWindow(TimeSpan window)
     {
         var seconds = (long)window.TotalSeconds;
+
+        if (seconds % 86400 == 0)
+        {
+            return $"{seconds / 86400} d";
+        }
 
         if (seconds % 3600 == 0)
         {
@@ -50,7 +55,7 @@ public static class PeakConfiguration
         }
 
         return document.Sensors
-            .Select(entry => new PeakSpec(entry.Name, entry.Source, TimeSpan.FromSeconds(entry.Seconds)))
+            .Select(entry => new PeakSpec(entry.Name, entry.Name, entry.Source, TimeSpan.FromSeconds(entry.Seconds)))
             .ToList();
     }
 

@@ -6,8 +6,12 @@ FanControl's Time Average sensor smooths a short spike away. This plugin keeps i
 
 ## Install
 
-Copy the files of a release into a folder of its own under FanControl's `Plugins` folder (`Plugins\FanControl.PeakTemperature`), rename `FanControl.PeakTemperature.example.json` to `FanControl.PeakTemperature.json`, edit it and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon. The name it displays, and shows on hover, states the window: `CPU, last 5 min`.
+Each release has two files that FanControl's own plugin installer accepts:
 
+- `FanControl.PeakTemperature.dll` alone, which creates the preset sensors (see Presets).
+- `FanControl.PeakTemperature-<version>.zip`, the same plugin plus an example configuration; FanControl unpacks it into its `Plugins\PeakTemperature` folder.
+
+Install either with FanControl's plugin installer, or copy the files into `Plugins\PeakTemperature` yourself, and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon. The name it displays, and shows on hover, states the window: `CPU, last 5 min`.
 ## Configure
 
 Put `FanControl.PeakTemperature.json` next to the plugin DLL:
@@ -25,6 +29,10 @@ Put `FanControl.PeakTemperature.json` next to the plugin DLL:
 - `seconds` is the window length, a whole number above 0.
 
 A wrong file or an unknown `source` stops the plugin with an error naming the problem; an unknown `source` lists every available one.
+
+## Presets
+
+Without a configuration file the plugin creates preset sensors: every temperature sensor of the CPU and the GPU, each over 5 minutes, 15 minutes, 1 hour, 4 hours and 1 day, named `<hardware> <sensor>, last <window>`. They can be picked in FanControl's own screens, for example the tray icons page, without editing a file. A configuration file replaces the presets with exactly the sensors it declares.
 
 ## Build
 

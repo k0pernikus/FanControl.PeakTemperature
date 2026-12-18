@@ -14,7 +14,7 @@ internal sealed class PeakSensor(PeakSpec spec, IHardware owner, ISensor source)
 
     public PeakSpec Spec => spec;
 
-    public string Id => spec.Name;
+    public string Id => spec.Id;
 
     public string Name => spec.DisplayName;
 
