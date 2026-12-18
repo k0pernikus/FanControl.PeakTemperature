@@ -36,6 +36,8 @@ The plugin is `src/FanControl.PeakTemperature/bin/Release/net10.0/FanControl.Pea
 
 The target framework follows FanControl. FanControl V289 runs on .NET 10, and a .NET 10 runtime cannot load an assembly built for a newer .NET, so the plugin targets `net10.0` even though the SDK that builds it is the newest one. When FanControl moves to a newer runtime, the target moves with it.
 
+The tests run on that same .NET 10 runtime, so `mise install` sets up the .NET 10 SDK next to the newest one.
+
 The plugin compiles against LibreHardwareMonitorLib 0.9.6, the version FanControl V289 ships, and uses FanControl's own copy at run time. `Dlls/FanControl.Plugins.dll` is the plugin API copied from the same FanControl release.
 
 ## License

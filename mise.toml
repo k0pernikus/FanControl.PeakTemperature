@@ -3,7 +3,7 @@ lockfile = true
 lockfile_platforms = ["windows-x64"]
 
 [tools]
-dotnet = "latest"
+dotnet = ["latest", "10"]
 hk = "latest"
 pkl = "latest"
 actionlint = "latest"
