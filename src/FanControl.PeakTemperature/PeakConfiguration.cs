@@ -6,7 +6,27 @@ using System.Text.Json.Serialization;
 
 namespace FanControl.PeakTemperature;
 
-public sealed record PeakSpec(string Name, string Source, TimeSpan Window);
+public sealed record PeakSpec(string Name, string Source, TimeSpan Window)
+{
+    public string DisplayName => $"{Name}, last {DescribeWindow(Window)}";
+
+    private static string DescribeWindow(TimeSpan window)
+    {
+        var seconds = (long)window.TotalSeconds;
+
+        if (seconds % 3600 == 0)
+        {
+            return $"{seconds / 3600} h";
+        }
+
+        if (seconds % 60 == 0)
+        {
+            return $"{seconds / 60} min";
+        }
+
+        return $"{seconds} s";
+    }
+}
 
 public sealed class PeakConfigurationException(string message, Exception? inner = null) : Exception(message, inner);
 

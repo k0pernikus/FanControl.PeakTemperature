@@ -6,7 +6,7 @@ FanControl's Time Average sensor smooths a short spike away. This plugin keeps i
 
 ## Install
 
-Copy the files of a release into a folder of its own under FanControl's `Plugins` folder (`Plugins\FanControl.PeakTemperature`), rename `FanControl.PeakTemperature.example.json` to `FanControl.PeakTemperature.json`, edit it and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon.
+Copy the files of a release into a folder of its own under FanControl's `Plugins` folder (`Plugins\FanControl.PeakTemperature`), rename `FanControl.PeakTemperature.example.json` to `FanControl.PeakTemperature.json`, edit it and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon. The name FanControl displays, and shows on hover, states the window: `Peak CPU, last 5 min`.
 
 ## Configure
 

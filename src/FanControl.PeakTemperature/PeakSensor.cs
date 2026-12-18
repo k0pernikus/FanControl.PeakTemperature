@@ -16,7 +16,7 @@ internal sealed class PeakSensor(PeakSpec spec, IHardware owner, ISensor source)
 
     public string Id => spec.Name;
 
-    public string Name => spec.Name;
+    public string Name => spec.DisplayName;
 
     public float? Value
     {
