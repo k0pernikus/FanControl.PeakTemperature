@@ -8,26 +8,48 @@ on:
 permissions:
   contents: write
 
+env:
+  PLUGIN_DLL: src/FanControl.PeakTemperature/bin/Release/net10.0/FanControl.PeakTemperature.dll
+
 jobs:
   release:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.6.2
-      - run: dotnet build --configuration Release
-      - run: dotnet test --configuration Release
+      - name: Read the version from the tag
+        shell: pwsh
+        run: |
+          $number = '(?:0|[1-9]\d*)'
+          $identifier = '(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)'
+          $pattern = "^v(?<version>$number\.$number\.$number(?:-(?<prerelease>$identifier(?:\.$identifier)*))?)$"
+          if ($env:GITHUB_REF_NAME -cnotmatch $pattern) {
+              throw "The tag $env:GITHUB_REF_NAME must be vMAJOR.MINOR.PATCH, optionally followed by -prerelease"
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "VERSION=$($Matches['version'])"
+          Add-Content -Path $env:GITHUB_ENV -Value "PRERELEASE=$($Matches.ContainsKey('prerelease'))"
+      - name: Build
+        run: dotnet build --configuration Release "--property:Version=$env:VERSION"
+      - name: Test
+        run: dotnet test --configuration Release --no-build
+      - name: Check that the plugin carries the tag's version
+        shell: pwsh
+        run: |
+          $carried = (Get-Item -Path $env:PLUGIN_DLL).VersionInfo.ProductVersion.Split('+')[0]
+          if ($carried -ne $env:VERSION) {
+              throw "The built plugin carries $carried but the tag is $env:VERSION"
+          }
       - name: Package the plugin
         shell: pwsh
         run: |
           $name = "FanControl.PeakTemperature-$env:GITHUB_REF_NAME"
           $stage = Join-Path -Path $env:RUNNER_TEMP -ChildPath $name
           New-Item -ItemType Directory -Path $stage | Out-Null
-          $dll = "src/FanControl.PeakTemperature/bin/Release/net10.0/FanControl.PeakTemperature.dll"
-          Copy-Item -Path $dll -Destination $stage
+          Copy-Item -Path $env:PLUGIN_DLL -Destination $stage
           Copy-Item -Path FanControl.PeakTemperature.example.json -Destination $stage
           Copy-Item -Path LICENSE -Destination $stage
           Compress-Archive -Path "$stage/*" -DestinationPath "$name.zip"
-          Copy-Item -Path $dll -Destination .
+          Copy-Item -Path $env:PLUGIN_DLL -Destination .
       - name: Check that FanControl can install the zip
         shell: pwsh
         run: |
@@ -40,6 +62,11 @@ jobs:
           }
       - name: Publish the release
         shell: pwsh
-        run: gh release create $env:GITHUB_REF_NAME "FanControl.PeakTemperature-$env:GITHUB_REF_NAME.zip" FanControl.PeakTemperature.dll --generate-notes
+        run: |
+          $flags = @()
+          if ($env:PRERELEASE -eq 'True') {
+              $flags += '--prerelease'
+          }
+          gh release create $env:GITHUB_REF_NAME "FanControl.PeakTemperature-$env:GITHUB_REF_NAME.zip" FanControl.PeakTemperature.dll --generate-notes @flags
         env:
           GH_TOKEN: ${{ github.token }}

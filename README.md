@@ -9,9 +9,10 @@ FanControl's Time Average sensor smooths a short spike away. This plugin keeps i
 Each release has two files that FanControl's own plugin installer accepts:
 
 - `FanControl.PeakTemperature.dll` alone, which creates the preset sensors (see Presets).
-- `FanControl.PeakTemperature-<version>.zip`, the same plugin plus an example configuration; FanControl unpacks it into its `Plugins\PeakTemperature` folder.
+- `FanControl.PeakTemperature-<tag>.zip`, the same plugin plus an example configuration; FanControl unpacks it into its `Plugins\PeakTemperature` folder.
 
 Install either with FanControl's plugin installer, or copy the files into `Plugins\PeakTemperature` yourself, and restart FanControl. FanControl names each sensor `Peak Temperature/<name>`; use that identifier wherever its configuration names a sensor, for example for a tray icon. The name it displays, and shows on hover, states the window: `CPU, last 5 min`.
+
 ## Configure
 
 Put `FanControl.PeakTemperature.json` next to the plugin DLL:
@@ -33,6 +34,20 @@ A wrong file or an unknown `source` stops the plugin with an error naming the pr
 ## Presets
 
 Without a configuration file the plugin creates preset sensors: every temperature sensor of the CPU and the GPU, each over 5 minutes, 15 minutes, 1 hour, 4 hours and 1 day, named `<hardware> <sensor>, last <window>`. They can be picked in FanControl's own screens, for example the tray icons page, without editing a file. A configuration file replaces the presets with exactly the sensors it declares.
+
+## Versioning
+
+Releases follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) and start at 1.0.0. A release is a Git tag `vMAJOR.MINOR.PATCH`; a tag with a suffix, such as `v1.1.0-rc.1`, is published as a prerelease. A published tag is never moved; a faulty release is fixed by the next patch version.
+
+The public API, which decides the next version:
+
+- the configuration file: `sensors` with `name`, `source` and `seconds`
+- the sensor identifier `Peak Temperature/<name>` and the names of the preset sensors
+- the preset windows: adding one raises the minor version, removing one the major version
+- the release files `FanControl.PeakTemperature.dll` and `FanControl.PeakTemperature-<tag>.zip`
+- the .NET version the plugin targets, which follows FanControl (see Compatibility)
+
+A change that makes an existing setup stop working raises the major version.
 
 ## Build
 
