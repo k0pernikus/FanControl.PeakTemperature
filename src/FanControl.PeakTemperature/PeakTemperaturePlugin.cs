@@ -125,7 +125,30 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
         };
         opened.Open();
 
+        try
+        {
+            foreach (var hardware in opened.Hardware)
+            {
+                Refresh(hardware);
+            }
+        }
+        catch
+        {
+            opened.Close();
+            throw;
+        }
+
         return opened;
+    }
+
+    private static void Refresh(IHardware hardware)
+    {
+        hardware.Update();
+
+        foreach (var part in hardware.SubHardware)
+        {
+            Refresh(part);
+        }
     }
 
     private static List<Followed> Resolve(Computer opened, IReadOnlyList<PeakSensor> waiting)
