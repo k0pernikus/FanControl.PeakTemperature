@@ -21,6 +21,6 @@ public sealed class PeakSpecTests
     {
         var spec = new PeakSpec("CPU", "/amdcpu/0/temperature/22", TimeSpan.FromSeconds(seconds));
 
-        Assert.Equal(expected, spec.DisplayName);
+        ConfigurationAssertions.AssertDisplayNameIs(spec, expected);
     }
 }

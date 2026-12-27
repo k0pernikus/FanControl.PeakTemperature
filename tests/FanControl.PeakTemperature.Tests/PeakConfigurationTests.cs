@@ -6,13 +6,6 @@ namespace FanControl.PeakTemperature.Tests;
 [Trait("Tier", "unit")]
 public sealed class PeakConfigurationTests
 {
-    private static void AssertRejectedWithAll(string json, params string[] fragments)
-    {
-        var exception = Assert.Throws<PeakConfigurationException>(() => PeakConfiguration.Parse(json));
-
-        Assert.All(fragments, fragment => Assert.Contains(fragment, exception.Message, StringComparison.Ordinal));
-    }
-
     [Fact]
     public void EveryDeclaredSensorBecomesASpecWithItsWindowInSeconds()
     {
@@ -29,7 +22,7 @@ public sealed class PeakConfigurationTests
             new PeakSpec("Peak GPU", "/gpu-intel/0xE20B/temperature/0", TimeSpan.FromSeconds(60)),
         };
 
-        Assert.Equal<PeakSpec>(expected, PeakConfiguration.Parse(json));
+        ConfigurationAssertions.AssertParsesTo(json, expected);
     }
 
     [Theory]
@@ -43,13 +36,13 @@ public sealed class PeakConfigurationTests
     [InlineData("""{ "sensors": [ { "name": "a", "source": "/x", "seconds": 300 }, { "name": "a", "source": "/y", "seconds": 300 } ] }""", "'a' is used by 2 sensors")]
     public void AConfigurationThatCannotWorkIsRefusedWithTheReason(string json, string reason)
     {
-        AssertRejectedWithAll(json, reason);
+        ConfigurationAssertions.AssertRejectedWithAll(json, reason);
     }
 
     [Fact]
     public void EveryProblemOfAConfigurationIsReportedInOneError()
     {
-        AssertRejectedWithAll(
+        ConfigurationAssertions.AssertRejectedWithAll(
             """{ "sensors": [ { "name": "", "source": "", "seconds": 0 } ] }""",
             "sensors[0] has an empty name",
             "sensors[0] has an empty source",
