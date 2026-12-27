@@ -1,20 +1,17 @@
 using System;
 using System.Threading;
 using FanControl.Plugins;
-using LibreHardwareMonitor.Hardware;
 
 namespace FanControl.PeakTemperature;
 
-internal sealed class PeakSensor(PeakSpec spec, IHardware owner, ISensor source) : IPluginSensor
+internal sealed class PeakSensor(PeakSpec spec) : IPluginSensor
 {
     private readonly SlidingWindowMax window = new(spec.Window);
     private float current = float.NaN;
 
-    public IHardware Owner => owner;
-
     public PeakSpec Spec => spec;
 
-    public string Id => spec.Id;
+    public string Id => spec.Name;
 
     public string Name => spec.DisplayName;
 
@@ -33,11 +30,11 @@ internal sealed class PeakSensor(PeakSpec spec, IHardware owner, ISensor source)
         }
     }
 
-    public void Sample(TimeSpan now)
+    public void Sample(TimeSpan now, float? reading)
     {
-        if (source.Value is { } reading)
+        if (reading is { } value)
         {
-            window.Add(now, reading);
+            window.Add(now, value);
         }
 
         Volatile.Write(ref current, window.MaxAt(now) ?? float.NaN);

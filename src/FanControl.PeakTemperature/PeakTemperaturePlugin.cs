@@ -11,35 +11,22 @@ namespace FanControl.PeakTemperature;
 public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
 {
     private const string ConfigurationFileName = "FanControl.PeakTemperature.json";
+    private const string ConfigurationGuide = "https://github.com/k0pernikus/FanControl.PeakTemperature#configure";
 
     private Computer? computer;
-    private IReadOnlyList<PeakSensor> sensors = [];
+    private List<PeakSensor> sensors = [];
+    private IReadOnlyList<Followed> followed = [];
+    private bool awaitsFirstUpdate;
     private long startedAt;
 
     public string Name => "Peak Temperature";
 
     public void Initialize()
     {
-        var path = ConfigurationPath();
-        var opened = new Computer
-        {
-            IsCpuEnabled = true,
-            IsGpuEnabled = true,
-            IsMotherboardEnabled = true,
-        };
-        opened.Open();
-
-        try
-        {
-            sensors = Resolve(opened, SpecsFor(opened, path));
-        }
-        catch
-        {
-            opened.Close();
-            throw;
-        }
-
-        computer = opened;
+        sensors = ReadSpecs(ConfigurationPath())
+            .Select(spec => new PeakSensor(spec))
+            .ToList();
+        awaitsFirstUpdate = true;
         startedAt = Stopwatch.GetTimestamp();
     }
 
@@ -48,22 +35,27 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
         foreach (var sensor in sensors)
         {
             _container.TempSensors.Add(sensor);
-            logger.Log($"Peak Temperature: '{sensor.Name}' follows {sensor.Spec.Source} over {sensor.Spec.Window.TotalSeconds:0} s");
         }
     }
 
     public void Update()
     {
+        if (awaitsFirstUpdate)
+        {
+            awaitsFirstUpdate = false;
+            Attach();
+        }
+
         var now = Stopwatch.GetElapsedTime(startedAt);
 
-        foreach (var owner in sensors.Select(sensor => sensor.Owner).Distinct())
+        foreach (var owner in followed.Select(entry => entry.Owner).Distinct())
         {
             owner.Update();
         }
 
-        foreach (var sensor in sensors)
+        foreach (var entry in followed)
         {
-            sensor.Sample(now);
+            entry.Sensor.Sample(now, entry.Source.Value);
         }
     }
 
@@ -71,7 +63,9 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
     {
         computer?.Close();
         computer = null;
+        followed = [];
         sensors = [];
+        awaitsFirstUpdate = false;
     }
 
     private static string ConfigurationPath()
@@ -82,36 +76,13 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
         return Path.Combine(directory, ConfigurationFileName);
     }
 
-    private IReadOnlyList<PeakSpec> SpecsFor(Computer opened, string path)
-    {
-        if (File.Exists(path))
-        {
-            return ReadSpecs(path);
-        }
-
-        var presets = PeakPresets.Create(PresetSources(opened));
-
-        if (presets.Count == 0)
-        {
-            throw new InvalidOperationException($"{path} does not exist and the computer has no CPU or GPU temperature sensor to create the preset sensors from");
-        }
-
-        logger.Log($"Peak Temperature: {path} does not exist, creating {presets.Count} preset sensors for the CPU and GPU temperatures");
-
-        return presets;
-    }
-
-    private static IEnumerable<PresetSource> PresetSources(Computer opened)
-    {
-        return opened.Hardware
-            .Where(hardware => hardware.HardwareType is HardwareType.Cpu or HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
-            .SelectMany(hardware => hardware.Sensors
-                .Where(sensor => sensor.SensorType == SensorType.Temperature)
-                .Select(sensor => new PresetSource(hardware.Name, sensor.Name, sensor.Identifier.ToString())));
-    }
-
     private static IReadOnlyList<PeakSpec> ReadSpecs(string path)
     {
+        if (!File.Exists(path))
+        {
+            throw new PeakConfigurationException($"{path} does not exist; the plugin needs it to know which temperatures to follow, and {ConfigurationGuide} describes its format");
+        }
+
         try
         {
             return PeakConfiguration.Parse(File.ReadAllText(path));
@@ -122,29 +93,64 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
         }
     }
 
-    private static List<PeakSensor> Resolve(Computer computer, IReadOnlyList<PeakSpec> specs)
+    private void Attach()
     {
-        var temperatures = computer.Hardware
+        var opened = Open();
+
+        try
+        {
+            followed = Resolve(opened, sensors);
+        }
+        catch
+        {
+            opened.Close();
+            throw;
+        }
+
+        computer = opened;
+
+        foreach (var entry in followed)
+        {
+            logger.Log($"Peak Temperature: '{entry.Sensor.Name}' follows {entry.Sensor.Spec.Source} over {entry.Sensor.Spec.Window.TotalSeconds:0} s");
+        }
+    }
+
+    private static Computer Open()
+    {
+        var opened = new Computer
+        {
+            IsCpuEnabled = true,
+            IsGpuEnabled = true,
+            IsMotherboardEnabled = true,
+        };
+        opened.Open();
+
+        return opened;
+    }
+
+    private static List<Followed> Resolve(Computer opened, IReadOnlyList<PeakSensor> waiting)
+    {
+        var temperatures = opened.Hardware
             .SelectMany(Locate)
             .Where(located => located.Sensor.SensorType == SensorType.Temperature)
             .ToList();
 
-        return specs
-            .Select(spec => Resolve(spec, temperatures))
+        return waiting
+            .Select(sensor => Resolve(sensor, temperatures))
             .ToList();
     }
 
-    private static PeakSensor Resolve(PeakSpec spec, IReadOnlyList<Located> temperatures)
+    private static Followed Resolve(PeakSensor sensor, IReadOnlyList<Located> temperatures)
     {
-        var match = temperatures.FirstOrDefault(located => located.Sensor.Identifier.ToString() == spec.Source);
+        var match = temperatures.FirstOrDefault(located => located.Sensor.Identifier.ToString() == sensor.Spec.Source);
 
         if (match is null)
         {
             var available = string.Join(Environment.NewLine, temperatures.Select(located => $"{located.Sensor.Identifier} ({located.Sensor.Name})"));
-            throw new InvalidOperationException($"the source '{spec.Source}' of sensor '{spec.Id}' is not a temperature sensor of the CPU, GPU or motherboard; the available sources are:{Environment.NewLine}{available}");
+            throw new InvalidOperationException($"the source '{sensor.Spec.Source}' of sensor '{sensor.Spec.Name}' is not a temperature sensor of the CPU, GPU or motherboard; the available sources are:{Environment.NewLine}{available}");
         }
 
-        return new PeakSensor(spec, match.Hardware, match.Sensor);
+        return new Followed(sensor, match.Hardware, match.Sensor);
     }
 
     private static IEnumerable<Located> Locate(IHardware hardware)
@@ -161,4 +167,6 @@ public sealed class PeakTemperaturePlugin(IPluginLogger logger) : IPlugin2
     }
 
     private sealed record Located(IHardware Hardware, ISensor Sensor);
+
+    private sealed record Followed(PeakSensor Sensor, IHardware Owner, ISensor Source);
 }

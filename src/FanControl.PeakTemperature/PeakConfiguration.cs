@@ -6,9 +6,9 @@ using System.Text.Json.Serialization;
 
 namespace FanControl.PeakTemperature;
 
-public sealed record PeakSpec(string Id, string Label, string Source, TimeSpan Window)
+public sealed record PeakSpec(string Name, string Source, TimeSpan Window)
 {
-    public string DisplayName => $"{Label}, last {DescribeWindow(Window)}";
+    public string DisplayName => $"{Name}, last {DescribeWindow(Window)}";
 
     private static string DescribeWindow(TimeSpan window)
     {
@@ -55,7 +55,7 @@ public static class PeakConfiguration
         }
 
         return document.Sensors
-            .Select(entry => new PeakSpec(entry.Name, entry.Name, entry.Source, TimeSpan.FromSeconds(entry.Seconds)))
+            .Select(entry => new PeakSpec(entry.Name, entry.Source, TimeSpan.FromSeconds(entry.Seconds)))
             .ToList();
     }
 

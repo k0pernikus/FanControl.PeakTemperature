@@ -19,7 +19,7 @@ public sealed class PeakSpecTests
     [InlineData(172800, "CPU, last 2 d")]
     public void TheDisplayNameStatesTheWindowInTheLargestWholeUnit(int seconds, string expected)
     {
-        var spec = new PeakSpec("CPU", "CPU", "/amdcpu/0/temperature/22", TimeSpan.FromSeconds(seconds));
+        var spec = new PeakSpec("CPU", "/amdcpu/0/temperature/22", TimeSpan.FromSeconds(seconds));
 
         Assert.Equal(expected, spec.DisplayName);
     }
